@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="430" viewBox="0 0 1200 430" role="img" aria-label="How Cachy Arch boots: normal boot goes through your boot loader to the Arch kernel; the Fortnite shortcut makes the firmware start CachyOS-signed systemd-boot and the CachyOS EAC kernel, which EAC accepts.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070b16"/>
+      <stop offset="1" stop-color="#0d1730"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity="0.04"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#8fb8d8"/>
+    </marker>
+    <marker id="arrowTeal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#00e0b0"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#ff6b6b"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="430" rx="20" fill="url(#bg)"/>
+  <rect width="1200" height="430" rx="20" fill="url(#grid)"/>
+
+  <g font-family="Inter, 'Segoe UI', Ubuntu, 'Helvetica Neue', Arial, sans-serif">
+    <!-- row captions -->
+    <text x="340" y="44" font-size="15" font-weight="700" fill="#8fb8d8" letter-spacing="3">NORMAL BOOT — UNCHANGED</text>
+    <text x="340" y="272" font-size="15" font-weight="700" fill="#00e0b0" letter-spacing="3">FORTNITE BOOT</text>
+
+    <!-- arrows -->
+    <path d="M262 200 C300 200 300 112 330 112" fill="none" stroke="#8fb8d8" stroke-width="3" marker-end="url(#arrow)"/>
+    <path d="M262 230 C300 230 300 330 330 330" fill="none" stroke="#00e0b0" stroke-width="3" marker-end="url(#arrowTeal)"/>
+    <path d="M572 112 L630 112" fill="none" stroke="#8fb8d8" stroke-width="3" marker-end="url(#arrow)"/>
+    <path d="M572 330 L630 330" fill="none" stroke="#00e0b0" stroke-width="3" marker-end="url(#arrowTeal)"/>
+    <path d="M872 330 L930 330" fill="none" stroke="#00e0b0" stroke-width="3" marker-end="url(#arrowTeal)"/>
+    <!-- rejected path -->
+    <path d="M500 150 C540 220 640 240 690 290" fill="none" stroke="#ff6b6b" stroke-width="2.5" stroke-dasharray="7 7" marker-end="url(#arrowRed)"/>
+    <g transform="translate(560 214)">
+      <rect x="-6" y="-19" width="176" height="28" rx="14" fill="#2a0f16" stroke="#ff6b6b" stroke-opacity="0.6"/>
+      <text x="82" y="0" font-size="14" font-weight="600" fill="#ff9b9b" text-anchor="middle">✗ EAC rejects this</text>
+    </g>
+
+    <!-- arrow labels -->
+    <text x="151" y="156" font-size="14" fill="#8fb8d8" text-anchor="middle">normal boot</text>
+    <text x="151" y="286" font-size="14" fill="#00e0b0" text-anchor="middle">shortcut → BootNext</text>
+
+    <!-- firmware -->
+    <rect x="40" y="170" width="222" height="90" rx="16" fill="#111c36" stroke="#3b4d72" stroke-width="2"/>
+    <text x="151" y="208" font-size="21" font-weight="700" fill="#ffffff" text-anchor="middle">UEFI firmware</text>
+    <text x="151" y="234" font-size="15" fill="#8fa3c0" text-anchor="middle">Secure Boot · TPM 2.0</text>
+
+    <!-- normal row -->
+    <rect x="332" y="72" width="240" height="80" rx="14" fill="#111c36" stroke="#3b4d72" stroke-width="2"/>
+    <text x="452" y="105" font-size="19" font-weight="700" fill="#ffffff" text-anchor="middle">Your boot loader</text>
+    <text x="452" y="130" font-size="15" fill="#8fa3c0" text-anchor="middle">Limine · rEFInd · GRUB</text>
+
+    <rect x="632" y="72" width="240" height="80" rx="14" fill="#111c36" stroke="#3b4d72" stroke-width="2"/>
+    <text x="752" y="105" font-size="19" font-weight="700" fill="#ffffff" text-anchor="middle">Arch kernel</text>
+    <text x="752" y="130" font-size="15" fill="#8fa3c0" text-anchor="middle">signed with your key</text>
+
+    <path d="M872 112 L930 112" fill="none" stroke="#8fb8d8" stroke-width="3" marker-end="url(#arrow)"/>
+    <rect x="932" y="72" width="228" height="80" rx="14" fill="#111c36" stroke="#3b4d72" stroke-width="2" stroke-dasharray="6 6"/>
+    <text x="1046" y="105" font-size="19" font-weight="700" fill="#c9d6e8" text-anchor="middle">Everyday Arch</text>
+    <text x="1046" y="130" font-size="15" fill="#8fa3c0" text-anchor="middle">DKMS, VMs, everything</text>
+
+    <!-- fortnite row -->
+    <rect x="332" y="290" width="240" height="80" rx="14" fill="#0c3550" stroke="#1793d1" stroke-width="2"/>
+    <text x="452" y="323" font-size="19" font-weight="700" fill="#ffffff" text-anchor="middle">systemd-boot</text>
+    <text x="452" y="348" font-size="15" fill="#9fd3ef" text-anchor="middle">signed by CachyOS</text>
+
+    <rect x="632" y="290" width="240" height="80" rx="14" fill="#0c3550" stroke="#1793d1" stroke-width="2"/>
+    <text x="752" y="323" font-size="19" font-weight="700" fill="#ffffff" text-anchor="middle">linux-cachyos-eac</text>
+    <text x="752" y="348" font-size="15" fill="#9fd3ef" text-anchor="middle">signed by CachyOS</text>
+
+    <rect x="932" y="290" width="228" height="80" rx="14" fill="#00e0b0" stroke="#00b894" stroke-width="2"/>
+    <text x="1046" y="323" font-size="20" font-weight="800" fill="#06231d" text-anchor="middle">🎮 Fortnite</text>
+    <text x="1046" y="348" font-size="15" font-weight="600" fill="#06231d" text-anchor="middle">EAC ✓ All checks passed</text>
+
+    <text x="40" y="408" font-size="14" fill="#6b7f9e">Cachy Arch by vylness</text>
+  </g>
+</svg>

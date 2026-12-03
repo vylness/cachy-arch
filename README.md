@@ -94,19 +94,9 @@ $ sudo eac-status
 
 ## ⚙️ How it works
 
-```mermaid
-flowchart LR
-    FW([UEFI firmware])
-    FW -->|normal boot| L[Your boot loader<br/>Limine · rEFInd · GRUB]
-    L --> A[Arch kernel<br/>signed with your key]
-    FW -->|"shortcut → BootNext"| S[systemd-boot<br/>signed by CachyOS]
-    S --> K[linux-cachyos-eac<br/>signed by CachyOS]
-    K --> F([🎮 Fortnite · EAC ✓])
-
-    style F fill:#00e0b0,stroke:#00b894,color:#06231d
-    style S fill:#1793d1,stroke:#0f6fa0,color:#fff
-    style K fill:#1793d1,stroke:#0f6fa0,color:#fff
-```
+<p align="center">
+  <img src="assets/how-it-works.svg" alt="Normal boot: firmware → your boot loader → Arch kernel. Fortnite boot: firmware → CachyOS-signed systemd-boot → linux-cachyos-eac → Fortnite with EAC passing." width="100%">
+</p>
 
 EAC checks **every** link of the boot chain. If your own boot loader (signed with *your* key) starts the EAC kernel, EAC rejects it — so the Fortnite boot is started straight from the firmware. With systemd-boot as the main loader, it's swapped for the CachyOS-signed build and gets a menu entry instead.
 
@@ -125,7 +115,7 @@ EAC checks **every** link of the boot chain. If your own boot loader (signed wit
 
 ## 📋 Requirements
 
-| | |
+| What | You need |
 |---|---|
 | **System** | Arch Linux or an Arch-based distro, x86_64, UEFI boot (not CachyOS — there use `sudo eac-setup`) |
 | **Firmware** | **TPM 2.0** (fTPM / PTT) and **IOMMU** (AMD-Vi / VT-d) enabled |

@@ -64,25 +64,15 @@ sha256sum -c cachy-arch.sh.sha256
 
 ## ⚙️ Как это работает
 
-```mermaid
-flowchart LR
-    FW([Прошивка UEFI])
-    FW -->|обычная загрузка| L[Твой загрузчик<br/>Limine · rEFInd · GRUB]
-    L --> A[Ядро Arch<br/>подписано твоим ключом]
-    FW -->|"ярлык → BootNext"| S[systemd-boot<br/>подписан CachyOS]
-    S --> K[linux-cachyos-eac<br/>подписан CachyOS]
-    K --> F([🎮 Fortnite · EAC ✓])
-
-    style F fill:#00e0b0,stroke:#00b894,color:#06231d
-    style S fill:#1793d1,stroke:#0f6fa0,color:#fff
-    style K fill:#1793d1,stroke:#0f6fa0,color:#fff
-```
+<p align="center">
+  <img src="assets/how-it-works.svg" alt="Обычная загрузка: прошивка → твой загрузчик → ядро Arch. Режим Fortnite: прошивка → systemd-boot с подписью CachyOS → linux-cachyos-eac → Fortnite, проверка EAC пройдена." width="100%">
+</p>
 
 EAC проверяет **каждое** звено цепочки загрузки. Если ядро EAC запустит твой загрузчик (подписанный *твоим* ключом), EAC откажет. Поэтому режим Fortnite запускается прямо из прошивки. Если основной загрузчик — systemd-boot, он заменяется версией с подписью CachyOS, и в его меню появляется пункт Fortnite.
 
 ## 📋 Требования
 
-| | |
+| Что | Нужно |
 |---|---|
 | **Система** | Arch Linux или дистрибутив на его основе, x86_64, загрузка UEFI (не CachyOS — там `sudo eac-setup`) |
 | **Прошивка** | включены **TPM 2.0** (fTPM / PTT) и **IOMMU** (AMD-Vi / VT-d) |
