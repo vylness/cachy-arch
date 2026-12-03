@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: CachyOS EAC guide
+    url: https://wiki.cachyos.org/configuration/easy_anti_cheat/
+    about: The official CachyOS documentation this project builds on.

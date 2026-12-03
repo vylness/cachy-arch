@@ -1,0 +1,59 @@
+name: Setup report
+description: Tell us whether Cachy Arch worked on your machine — both "it works" and "it doesn't" help.
+title: "[Setup] <boot loader> · <GPU> · works / doesn't work"
+labels: ["setup report"]
+body:
+  - type: dropdown
+    id: result
+    attributes:
+      label: Did Fortnite start?
+      options:
+        - "Yes — Fortnite works"
+        - "No — EAC error in the game"
+        - "No — the script failed"
+        - "No — the Fortnite boot doesn't boot"
+    validations:
+      required: true
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Main boot loader
+      options: [Limine, rEFInd, GRUB, systemd-boot, Other]
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: Distro
+      placeholder: "Arch Linux / EndeavourOS / Manjaro / …"
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: CPU / GPU / laptop or board model
+      placeholder: "Ryzen 5 4650U iGPU, ThinkPad …"
+    validations:
+      required: true
+  - type: dropdown
+    id: secureboot
+    attributes:
+      label: Secure Boot before running the script
+      options:
+        - "Setup Mode (keys cleared)"
+        - "Already enabled with sbctl keys"
+        - "Factory keys"
+        - "Don't know"
+  - type: textarea
+    id: check
+    attributes:
+      label: Output of `bash cachy-arch.sh --check`
+      description: Run it in the Fortnite boot if you can. You may remove your root= / PARTUUID.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else?
+      description: Error messages, screenshots of the EAC dialog, what you tried.
