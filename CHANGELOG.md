@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.1 — 2026-12-26
+
+- **NVIDIA: the normal boot keeps its driver.** The Fortnite NVIDIA module conflicts with NVIDIA DKMS packages, so pacman could remove `nvidia-open-dkms` and leave the normal kernel without a driver. The script now installs `nvidia-open` / `nvidia-open-lts` along with it, and stops before changing anything if there is no prebuilt driver for your kernel ([#1](https://github.com/vylness/cachy-arch/issues/1)).
+- `--check` reports normal kernels without an NVIDIA driver and shows the fix.
+- `--uninstall` offers to install the driver for the normal kernel before it removes the Fortnite one.
+
 ## v1.0.0 — 2026-12-03
 
 First release.

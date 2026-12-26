@@ -77,6 +77,7 @@ EAC проверяет **каждое** звено цепочки загрузк
 | **Система** | Arch Linux или дистрибутив на его основе, x86_64, загрузка UEFI (не CachyOS — там `sudo eac-setup`) |
 | **Прошивка** | включены **TPM 2.0** (fTPM / PTT) и **IOMMU** (AMD-Vi / VT-d) |
 | **Secure Boot** | в режиме **Setup Mode** (ключи стёрты) или уже включён с ключами **[sbctl](https://github.com/Foxboron/sbctl)**. Заводские ключи? Скрипт подскажет, как их стереть. |
+| **NVIDIA** | RTX / GTX 16xx или новее и ядро `linux` или `linux-lts`. Драйверы DKMS (нужны для `linux-zen`, `linux-hardened` и GTX 9xx / 10xx) нельзя поставить вместе с модулем для Fortnite. |
 | **Важно** | BitLocker или LUKS с разблокировкой через TPM: держи ключ восстановления под рукой — новые ключи Secure Boot меняют измерения TPM. |
 
 ## 🧪 Проверенные конфигурации
@@ -88,7 +89,7 @@ EAC проверяет **каждое** звено цепочки загрузк
 | rEFInd / GRUB | 🟡 не проверено |
 | systemd-boot как основной загрузчик | 🟡 не проверено |
 | ESP в `/efi` или `/boot/efi` | 🟡 не проверено |
-| NVIDIA | 🟡 не проверено |
+| NVIDIA | 🟡 v1.0.0 могла сломать обычную загрузку ([#1](https://github.com/vylness/cachy-arch/issues/1)); исправление в v1.0.1 на реальном железе не проверено |
 
 **Попробовал?** [Расскажи о своей системе](https://github.com/vylness/cachy-arch/issues/new/choose) — получилось или нет — и приложи вывод `bash cachy-arch.sh --check`.
 
@@ -110,6 +111,12 @@ EAC проверяет **каждое** звено цепочки загрузк
 <summary><b><code>pacman -Syu</code> ругается на <code>systemd-boot-cachyos-signed</code> и <code>systemd</code></b></summary>
 
 Пакет привязан к точной версии systemd. Если Arch обновил systemd раньше CachyOS, подожди день-два. Принудительно не ставь.
+</details>
+
+<details>
+<summary><b>NVIDIA: после установки в обычном Arch сломана графика или низкое разрешение</b></summary>
+
+При установке v1.0.0 pacman мог удалить `nvidia-open-dkms`, и обычное ядро оставалось без драйвера. Поставь готовый драйвер и перезагрузись: `sudo pacman -Syu nvidia-open` для ядра `linux`, `sudo pacman -Syu nvidia-open-lts` для `linux-lts`. В v1.0.1 команда `bash cachy-arch.sh --check` покажет, если драйвера нет.
 </details>
 
 <details>

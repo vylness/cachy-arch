@@ -11,7 +11,7 @@
 set -Eeuo pipefail
 export LC_ALL=C
 
-VERSION="1.0.0"
+VERSION="1.0.1"
 CACHY_KEY="F3B607488DB35A47"
 CACHY_MIRROR="https://mirror.cachyos.org/repo/x86_64/cachyos"
 EFI_GLOBAL="8be4df61-93ca-11d2-aa0d-00e098032b8c"
@@ -31,6 +31,7 @@ SYNC_SCRIPT="/usr/local/lib/cachy-arch/sync-esp"
 SYNC_HOOK="/etc/pacman.d/hooks/95-cachy-arch-esp.hook"
 DESKTOP_NAME="cachy-arch-fortnite.desktop"
 MARK="# added by cachy-arch"
+MODULES_DIR="/usr/lib/modules"
 LOADER_CONF_CONTENT=$'default cachyos-eac.conf\ntimeout 0'
 
 MODE="install"
@@ -39,7 +40,9 @@ ESP=""
 BOOT_MODE=""      # firmware = own firmware entry + BootNext (Limine/rEFInd/GRUB)
                   # sdboot   = systemd-boot is the main loader: menu entry + one-shot
 SB_PATH=""
+HAS_NVIDIA=0
 NVIDIA_PKG=""
+NORMAL_NVIDIA=()  # NVIDIA driver packages for the normal kernels
 NEED_FW_SB=0
 K_PATH=""
 I_PATH=""
@@ -112,7 +115,7 @@ sig_count() { sudo sbverify --list "$1" 2>&1 | grep -c '^signature [0-9]' || tru
 signed_by_cachy_only() {
   [[ "$(sig_count "$1")" == 1 ]] && sudo sbverify --cert "$CA_CERT" "$1" >/dev/null 2>&1
 }
-is_unsigned() { sudo sbverify --list "$1" 2>&1 | grep -q 'No signature table present'; }
+is_unsigned() { sudo sbverify --list "$1" 2>&1 | grep 'No signature table present' >/dev/null; }
 is_systemd_boot() { sudo grep -qa 'systemd-boot' "$1" 2>/dev/null; }
 
 build_cmdline() {
@@ -129,6 +132,87 @@ build_cmdline() {
   done
   out+=("${EAC_REQ[@]}")
   printf '%s' "${out[*]}"
+}
+
+# ---------------------------------------------------------------- NVIDIA in the normal boot
+# The EAC module provides NVIDIA-MODULE and every NVIDIA DKMS package conflicts with that, so
+# pacman removes the DKMS driver. The normal kernels then need a prebuilt driver, or the normal
+# boot is left without one.
+normal_kernels() {
+  local f base
+  for f in "$MODULES_DIR"/*/pkgbase; do
+    [[ -r "$f" ]] || continue
+    base="$(cat "$f")"
+    if [[ "$base" != linux-cachyos-eac ]] && pkg_installed "$base"; then printf '%s\n' "$base"; fi
+  done | sort -u
+}
+nvidia_ko() {  # $1 = kernel package -> path of its nvidia module, empty if there is none
+  local f ko
+  for f in "$MODULES_DIR"/*/pkgbase; do
+    [[ -r "$f" && "$(cat "$f")" == "$1" ]] || continue
+    ko="$(find "${f%/pkgbase}/" -name 'nvidia.ko*' -print -quit)"
+    if [[ -n "$ko" ]]; then printf '%s' "$ko"; return 0; fi
+  done
+}
+prebuilt_nvidia_pkg() {  # $1 = kernel package -> prebuilt driver package matching $NVIDIA_PKG
+  local branch="${NVIDIA_PKG#linux-cachyos-eac-nvidia-}"
+  case "$1:$branch" in
+    linux:open)      printf 'nvidia-open' ;;
+    linux-lts:open)  printf 'nvidia-open-lts' ;;
+    linux-cachyos*)  printf '%s-nvidia-%s' "$1" "$branch" ;;
+  esac
+}
+has_prebuilt_nvidia() {  # $1 = kernel package; DKMS modules belong to no package
+  local ko owner
+  ko="$(nvidia_ko "$1")"
+  [[ -n "$ko" ]] || return 1
+  owner="$(pacman -Qoq "$ko" 2>/dev/null)" || return 1
+  if [[ "$NVIDIA_PKG" == *-580xx ]]; then [[ "$owner" == *580xx* ]]; else [[ "$owner" != *580xx* ]]; fi
+}
+
+plan_normal_nvidia() {
+  local k p unsupported=() dkms
+  NORMAL_NVIDIA=()
+  while read -r k; do
+    if has_prebuilt_nvidia "$k"; then continue; fi
+    p="$(prebuilt_nvidia_pkg "$k")"
+    if [[ -n "$p" ]]; then NORMAL_NVIDIA+=("$p"); else unsupported+=("$k"); fi
+  done < <(normal_kernels)
+
+  if (( ${#unsupported[@]} )); then
+    if pkg_installed "$NVIDIA_PKG"; then
+      warn "No NVIDIA driver can be installed next to $NVIDIA_PKG for: ${unsupported[*]}"
+    else
+      die "$NVIDIA_PKG would leave your normal boot without an NVIDIA driver.
+       No matching prebuilt driver for: ${unsupported[*]}
+       DKMS drivers can't be installed together with the Fortnite module.
+       On an RTX / GTX 16xx card: use the 'linux' or 'linux-lts' kernel and remove the kernels
+       listed above, then run this script again. Nothing was changed."
+    fi
+  fi
+  if (( ${#NORMAL_NVIDIA[@]} == 0 )); then return 0; fi
+
+  dkms="$(pacman -Qq | grep -E '^nvidia.*-dkms$' | paste -sd' ' || true)"
+  if [[ -n "$dkms" ]]; then
+    warn "$dkms can't be installed together with $NVIDIA_PKG."
+    info "It will be replaced by ${NORMAL_NVIDIA[*]}, so your normal boot keeps its NVIDIA driver."
+    info "pacman will ask to remove $dkms: answer y."
+  else
+    info "Your normal boot gets the matching NVIDIA driver: ${NORMAL_NVIDIA[*]}"
+  fi
+}
+
+report_normal_nvidia() {
+  local k p
+  while read -r k; do
+    if [[ -n "$(nvidia_ko "$k")" ]]; then
+      ok "normal kernel $k has an NVIDIA driver"
+    else
+      bad "normal kernel $k has NO NVIDIA driver: the normal boot will have broken graphics"
+      p="$(prebuilt_nvidia_pkg "$k")"
+      if [[ -n "$p" ]]; then info "Fix: sudo pacman -Syu $p"; fi
+    fi
+  done < <(normal_kernels)
 }
 
 # ---------------------------------------------------------------- preflight
@@ -187,11 +271,11 @@ preflight() {
     ok "Boot loader: ${loader:-unknown} -> Fortnite gets its own firmware boot entry; your loader stays default"
   fi
 
-  local d has_nvidia=0
+  local d
   for d in /sys/bus/pci/devices/*; do
-    if [[ "$(cat "$d/vendor" 2>/dev/null)" == 0x10de && "$(cat "$d/class" 2>/dev/null)" == 0x03* ]]; then has_nvidia=1; fi
+    if [[ "$(cat "$d/vendor" 2>/dev/null)" == 0x10de && "$(cat "$d/class" 2>/dev/null)" == 0x03* ]]; then HAS_NVIDIA=1; fi
   done
-  if (( has_nvidia )); then
+  if (( HAS_NVIDIA )); then
     local p
     for p in linux-cachyos-eac-nvidia-open linux-cachyos-eac-nvidia-580xx; do
       if pkg_installed "$p"; then NVIDIA_PKG="$p"; fi
@@ -211,6 +295,7 @@ preflight() {
       esac
       ok "Will install $NVIDIA_PKG"
     fi
+    if [[ "$MODE" == install ]]; then plan_normal_nvidia; fi
   fi
 
   if grep -qs 'tpm2-device' /etc/crypttab; then
@@ -274,7 +359,7 @@ install_packages() {
   step "Packages"
   local pkgs=(sbctl sbsigntools tpm2-tools efibootmgr cachyos-eac-signing-key
               linux-cachyos-eac systemd-boot-cachyos-signed cachyos-settings)
-  [[ -n "$NVIDIA_PKG" ]] && pkgs+=("$NVIDIA_PKG")
+  [[ -n "$NVIDIA_PKG" ]] && pkgs+=("$NVIDIA_PKG" "${NORMAL_NVIDIA[@]}")
   local missing=() p
   for p in "${pkgs[@]}"; do pkg_installed "$p" || missing+=("$p"); done
   if (( ${#missing[@]} == 0 )); then
@@ -305,6 +390,7 @@ install_packages() {
 
   sudo pacman -S --needed "${missing[@]}"
   ok "Packages installed"
+  if [[ -n "$NVIDIA_PKG" ]]; then report_normal_nvidia; fi
 }
 
 sign_own_boot_files() {
@@ -622,6 +708,7 @@ check_report() {
   for p in cachyos-eac-signing-key linux-cachyos-eac systemd-boot-cachyos-signed cachyos-settings sbctl sbsigntools; do
     if pkg_installed "$p"; then ok "package $p"; else bad "package $p missing"; fi
   done
+  if [[ -n "$NVIDIA_PKG" ]]; then report_normal_nvidia; fi
   out="$(sudo sbctl list-enrolled-keys 2>/dev/null || true)"
   if [[ "$out" == *"CachyOS EAC CA"* ]]; then ok "CachyOS EAC CA in db"; else bad "CachyOS EAC CA not in db"; fi
   if [[ "$BOOT_MODE" == sdboot ]]; then
@@ -668,12 +755,30 @@ uninstall() {
   ok "boot option, launcher and shortcuts removed"
 
   if confirm "Also remove the CachyOS EAC packages (kernel, CA package)?"; then
-    local rm_pkgs=() p
+    local rm_pkgs=() p k no_driver=()
+    if [[ -n "$NVIDIA_PKG" ]]; then
+      # don't remove the last NVIDIA driver without putting one back for the normal kernels
+      local restore=()
+      while read -r k; do
+        if [[ -n "$(nvidia_ko "$k")" ]]; then continue; fi
+        p="$(prebuilt_nvidia_pkg "$k")"
+        if [[ -n "$p" ]]; then restore+=("$p"); else no_driver+=("$k"); fi
+      done < <(normal_kernels)
+      if (( ${#restore[@]} )); then
+        warn "Your normal kernel has no NVIDIA driver. Needed: ${restore[*]}"
+        if confirm "Install it now (full system upgrade)?"; then sudo pacman -Syu --needed "${restore[@]}"; fi
+      fi
+    fi
     for p in linux-cachyos-eac-nvidia-open linux-cachyos-eac-nvidia-580xx linux-cachyos-eac cachyos-eac-signing-key; do
       if pkg_installed "$p"; then rm_pkgs+=("$p"); fi
     done
     if [[ "$BOOT_MODE" == firmware ]] && pkg_installed systemd-boot-cachyos-signed; then rm_pkgs+=(systemd-boot-cachyos-signed); fi
     if (( ${#rm_pkgs[@]} )); then sudo pacman -Rns "${rm_pkgs[@]}"; fi
+    if (( ${#no_driver[@]} )); then
+      warn "No NVIDIA driver for: ${no_driver[*]}. Install a DKMS driver and the kernel headers before you reboot:"
+      if [[ "$NVIDIA_PKG" == *-580xx ]]; then p=nvidia-580xx-dkms; else p=nvidia-open-dkms; fi
+      info "sudo pacman -Syu $p ${no_driver[*]/%/-headers}"
+    fi
   fi
   if [[ "$BOOT_MODE" == sdboot ]]; then
     info "Your systemd-boot stays the CachyOS-signed build (it keeps working). To go back to"

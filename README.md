@@ -105,7 +105,7 @@ EAC checks **every** link of the boot chain. If your own boot loader (signed wit
 
 1. Checks UEFI, TPM 2.0, IOMMU, your boot loader and GPU.
 2. Adds `[cachyos]` **at the end** of `/etc/pacman.conf` — Arch packages keep priority; only the EAC packages come from CachyOS.
-3. Installs `linux-cachyos-eac`, `systemd-boot-cachyos-signed`, `cachyos-eac-signing-key`, `cachyos-settings` (for `eac-status`), sbctl tools, and the NVIDIA EAC module if needed.
+3. Installs `linux-cachyos-eac`, `systemd-boot-cachyos-signed`, `cachyos-eac-signing-key`, `cachyos-settings` (for `eac-status`), sbctl tools, and on NVIDIA the EAC module plus a prebuilt driver for your normal kernel.
 4. Secure Boot — Setup Mode: creates sbctl keys, signs your unsigned boot files, enrolls your keys + Microsoft + CachyOS EAC CA. Existing sbctl keys: appends the CachyOS EAC CA to db.
 5. Adds the *Cachy Arch (Fortnite)* boot option (firmware entry, or systemd-boot menu entry).
 6. If your ESP isn't `/boot`, copies the kernel to the ESP and installs a pacman hook to keep it updated.
@@ -120,6 +120,7 @@ EAC checks **every** link of the boot chain. If your own boot loader (signed wit
 | **System** | Arch Linux or an Arch-based distro, x86_64, UEFI boot (not CachyOS — there use `sudo eac-setup`) |
 | **Firmware** | **TPM 2.0** (fTPM / PTT) and **IOMMU** (AMD-Vi / VT-d) enabled |
 | **Secure Boot** | in **Setup Mode** (keys cleared), or already enabled with **[sbctl](https://github.com/Foxboron/sbctl)** keys. Factory keys? The script tells you how to clear them. |
+| **NVIDIA** | RTX / GTX 16xx or newer with the `linux` or `linux-lts` kernel. DKMS drivers (needed for `linux-zen`, `linux-hardened` and GTX 9xx / 10xx) can't be installed next to the Fortnite module. |
 | **Heads-up** | BitLocker or TPM-unlocked LUKS: keep the recovery key at hand — new Secure Boot keys change TPM measurements. |
 
 ## 🧪 Tested setups
@@ -131,7 +132,7 @@ EAC checks **every** link of the boot chain. If your own boot loader (signed wit
 | rEFInd / GRUB | 🟡 untested |
 | systemd-boot as main loader | 🟡 untested |
 | ESP at `/efi` or `/boot/efi` | 🟡 untested |
-| NVIDIA | 🟡 untested |
+| NVIDIA | 🟡 v1.0.0 could break the normal boot ([#1](https://github.com/vylness/cachy-arch/issues/1)); the v1.0.1 fix is untested on real hardware |
 
 **Tried it?** [Report your setup](https://github.com/vylness/cachy-arch/issues/new/choose) — working or not — with the output of `bash cachy-arch.sh --check`.
 
@@ -159,6 +160,12 @@ The package depends on the exact systemd version. When Arch updates systemd befo
 <summary><b>VirtualBox / other DKMS modules don't work in the Fortnite boot</b></summary>
 
 Expected — the Fortnite boot enforces module signatures. Use your normal boot for those.
+</details>
+
+<details>
+<summary><b>NVIDIA: normal Arch has broken graphics or a low resolution after installing</b></summary>
+
+v1.0.0 could let pacman remove `nvidia-open-dkms`, which left the normal kernel without a driver. Install the prebuilt one and reboot: `sudo pacman -Syu nvidia-open` for the `linux` kernel, `sudo pacman -Syu nvidia-open-lts` for `linux-lts`. With v1.0.1, `bash cachy-arch.sh --check` tells you if the driver is missing.
 </details>
 
 <details>
